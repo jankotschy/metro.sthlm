@@ -32,8 +32,6 @@ const MOCK_STATION = {
 };
 
 // --- STATION DATABASE (For Offline Search) ---
-// A hardcoded list of Metro stations ensures we find "Metro Only" and allows robust fuzzy search.
-// Coords are approximate but sufficient to trigger the API to find the exact Site ID.
 const METRO_STATIONS_DB = [
   { name: "Abrahamsberg", lat: 59.336, lng: 17.953 },
   { name: "Akalla", lat: 59.415, lng: 17.912 },
@@ -128,7 +126,7 @@ const METRO_STATIONS_DB = [
   { name: "Vårby gård", lat: 59.265, lng: 17.885 },
   { name: "Västertorp", lat: 59.291, lng: 17.966 },
   { name: "Västra skogen", lat: 59.347, lng: 18.003 },
-  { name: "Vreten", lat: 59.358, lng: 17.986 }, // Note: Often called Solna Strand now, but keeping Vreten for data safety
+  { name: "Vreten", lat: 59.358, lng: 17.986 }, 
   { name: "Zinkensdamm", lat: 59.317, lng: 18.050 },
   { name: "Åkeshov", lat: 59.342, lng: 17.926 },
   { name: "Ängbyplan", lat: 59.341, lng: 17.909 },
@@ -505,6 +503,7 @@ export default function App() {
         <p className="text-[10px] font-medium text-gray-600 tracking-wide">
           DATA: TRAFIKLAB & SL
           {lastUpdated && <span className="opacity-50 ml-2">UPDATED {lastUpdated.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>}
+          {isDemo && <span className="text-yellow-600 ml-2">DEMO</span>}
         </p>
       </div>
 
