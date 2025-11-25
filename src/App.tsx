@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { RefreshCw, AlertTriangle, MapPin, Clock, Search, X, ChevronRight } from 'lucide-react';
+import { RefreshCw, AlertTriangle, MapPin, Clock, Search, X, ChevronRight, Heart } from 'lucide-react';
 
 // --- CONFIGURATION ---
 const API_BASE = "https://transport.integration.sl.se/v1";
@@ -186,7 +186,9 @@ const DepartureRow = ({ dep, currentStation }: { dep: any, currentStation: strin
   const minutes = parseInt(dep.time) || 0;
   const isNow = dep.time.toLowerCase().includes("now") || minutes === 0;
   const displayTime = isNow ? "Now" : `${minutes} min`;
-  const showTIcon = passesTC(currentStation, dep.dest);
+  
+  const isFavorite = ["Ropsten", "Gärdet"].includes(dep.dest);
+  const showTIcon = !isFavorite && passesTC(currentStation, dep.dest);
 
   return (
     <div className="mb-4 relative overflow-hidden group">
@@ -201,11 +203,16 @@ const DepartureRow = ({ dep, currentStation }: { dep: any, currentStation: strin
           <div className="flex flex-col min-w-0 justify-center">
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold text-white tracking-tight truncate font-inter">{dep.dest}</span>
-              {showTIcon && (
-                <div className="h-4 w-4 bg-white rounded-full flex items-center justify-center shrink-0 shadow-sm" title="Passes T-Centralen">
+              {/* Conditional Indicators */}
+              {isFavorite ? (
+                 <div className="h-4 w-4 bg-white rounded-full flex items-center justify-center shrink-0 shadow-sm animate-fade-in" title="Favorite Station">
+                    <Heart size={10} className="text-red-600 fill-current" />
+                 </div>
+              ) : showTIcon ? (
+                <div className="h-4 w-4 bg-white rounded-full flex items-center justify-center shrink-0 shadow-sm animate-fade-in" title="Passes T-Centralen">
                   <span className="text-[#0078BF] font-bold text-[10px] leading-none mt-[1px] font-inter">T</span>
                 </div>
-              )}
+              ) : null}
             </div>
             {dep.isShort && (
                <span className="text-[#fde502] text-xs font-bold uppercase tracking-wide mt-0.5 font-inter">
@@ -498,10 +505,10 @@ export default function App() {
           <div className="flex w-full max-w-sm space-x-3 pointer-events-auto">
             <button 
               onClick={() => setSelectedFilter(selectedFilter === 'blue' ? null : 'blue')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg
                 ${selectedFilter === 'blue' 
                   ? 'bg-[#0078BF] border-[#0078BF] text-white' 
-                  : 'bg-black/60 border-[#0078BF] text-[#0078BF] hover:bg-[#0078BF]/20'
+                  : 'bg-black border-[#0078BF] text-[#0078BF] hover:bg-[#0078BF]/20'
                 }
               `}
             >
@@ -509,10 +516,10 @@ export default function App() {
             </button>
             <button 
               onClick={() => setSelectedFilter(selectedFilter === 'red' ? null : 'red')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg
                 ${selectedFilter === 'red' 
                   ? 'bg-[#D71D24] border-[#D71D24] text-white' 
-                  : 'bg-black/60 border-[#D71D24] text-[#D71D24] hover:bg-[#D71D24]/20'
+                  : 'bg-black border-[#D71D24] text-[#D71D24] hover:bg-[#D71D24]/20'
                 }
               `}
             >
@@ -520,10 +527,10 @@ export default function App() {
             </button>
             <button 
               onClick={() => setSelectedFilter(selectedFilter === 'green' ? null : 'green')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg
                 ${selectedFilter === 'green' 
                   ? 'bg-[#179D4D] border-[#179D4D] text-white' 
-                  : 'bg-black/60 border-[#179D4D] text-[#179D4D] hover:bg-[#179D4D]/20'
+                  : 'bg-black border-[#179D4D] text-[#179D4D] hover:bg-[#179D4D]/20'
                 }
               `}
             >
