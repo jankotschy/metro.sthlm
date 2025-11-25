@@ -492,6 +492,47 @@ export default function App() {
         </div>
       )}
 
+      {/* FLOATING FILTER BUTTONS FOR T-CENTRALEN */}
+      {station && station.name === "T-Centralen" && (
+        <div className="fixed bottom-20 left-0 right-0 z-40 flex justify-center pointer-events-none px-4">
+          <div className="flex w-full max-w-sm space-x-3 pointer-events-auto">
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'blue' ? null : 'blue')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+                ${selectedFilter === 'blue' 
+                  ? 'bg-[#0078BF] border-[#0078BF] text-white' 
+                  : 'bg-black/60 border-[#0078BF] text-[#0078BF] hover:bg-[#0078BF]/20'
+                }
+              `}
+            >
+              Blue
+            </button>
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'red' ? null : 'red')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+                ${selectedFilter === 'red' 
+                  ? 'bg-[#D71D24] border-[#D71D24] text-white' 
+                  : 'bg-black/60 border-[#D71D24] text-[#D71D24] hover:bg-[#D71D24]/20'
+                }
+              `}
+            >
+              Red
+            </button>
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'green' ? null : 'green')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center shadow-lg backdrop-blur-md
+                ${selectedFilter === 'green' 
+                  ? 'bg-[#179D4D] border-[#179D4D] text-white' 
+                  : 'bg-black/60 border-[#179D4D] text-[#179D4D] hover:bg-[#179D4D]/20'
+                }
+              `}
+            >
+              Green
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* MAIN LIST */}
       <main className="p-4">
         {loading && !station && (
@@ -513,39 +554,8 @@ export default function App() {
         ))}
       </main>
       
-      {/* FOOTER WITH FILTERS */}
-      <div className="fixed bottom-0 left-0 right-0 bg-black/90 backdrop-blur-xl border-t border-[#222] pb-8 pt-4 px-4 flex flex-col items-center space-y-4">
-        
-        {/* T-Centralen Filters */}
-        {station && station.name === "T-Centralen" && (
-          <div className="flex w-full max-w-sm space-x-2 justify-center">
-            <button 
-              onClick={() => setSelectedFilter(selectedFilter === 'blue' ? null : 'blue')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
-                ${selectedFilter === 'blue' ? 'bg-[#0078BF] border-[#0078BF] text-white' : 'bg-[#111] border-[#0078BF] text-[#0078BF]'}
-              `}
-            >
-              Blue
-            </button>
-            <button 
-              onClick={() => setSelectedFilter(selectedFilter === 'red' ? null : 'red')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
-                ${selectedFilter === 'red' ? 'bg-[#D71D24] border-[#D71D24] text-white' : 'bg-[#111] border-[#D71D24] text-[#D71D24]'}
-              `}
-            >
-              Red
-            </button>
-            <button 
-              onClick={() => setSelectedFilter(selectedFilter === 'green' ? null : 'green')}
-              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
-                ${selectedFilter === 'green' ? 'bg-[#179D4D] border-[#179D4D] text-white' : 'bg-[#111] border-[#179D4D] text-[#179D4D]'}
-              `}
-            >
-              Green
-            </button>
-          </div>
-        )}
-
+      {/* FOOTER */}
+      <div className="fixed bottom-0 left-0 right-0 bg-black/80 backdrop-blur-md border-t border-[#222] p-4 pb-8 text-center z-30">
         <p className="text-[10px] font-medium text-gray-600 tracking-wide">
           DATA: TRAFIKLAB & SL
           {lastUpdated && <span className="opacity-50 ml-2">UPDATED {lastUpdated.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>}
