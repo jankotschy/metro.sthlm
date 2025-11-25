@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { RefreshCw, AlertTriangle, MapPin, Clock, Search, X, ChevronRight, Heart } from 'lucide-react';
+import { RefreshCw, AlertTriangle, MapPin, Clock, Search, X, ChevronRight, Heart, ArrowLeft } from 'lucide-react';
 
 // --- CONFIGURATION ---
 const API_BASE = "https://transport.integration.sl.se/v1";
@@ -36,6 +36,31 @@ const MOCK_STATION = {
     { line: "11", dest: "Akalla", time: "4 min", direction: 1, transport: "METRO", isShort: false },
     { line: "14", dest: "Mörby Centrum", time: "10 min", direction: 2, transport: "METRO", isShort: false },
   ]
+};
+
+// --- TRANSLATION DICTIONARY ---
+const SWEDISH_TERMS: Record<string, string> = {
+  "signalfel": "Signal failure",
+  "vagnfel": "Train malfunction",
+  "spårfel": "Track fault",
+  "förseningar": "Delays",
+  "inställda avgångar": "Cancelled departures",
+  "olycka": "Accident",
+  "sjukdomsfall": "Medical emergency",
+  "polisingripande": "Police intervention",
+  "tekniskt fel": "Technical fault",
+  "kort tåg": "Short train",
+  "banarbete": "Track work",
+  "ersättningsbussar": "Replacement buses",
+  "inställt": "Cancelled"
+};
+
+const translateAlert = (text: string) => {
+  const lower = text.toLowerCase();
+  for (const [key, value] of Object.entries(SWEDISH_TERMS)) {
+    if (lower.includes(key)) return value;
+  }
+  return "Operational disruption"; // Fallback
 };
 
 // --- STATION DATABASE (For Offline Search) ---
@@ -243,7 +268,9 @@ export default function App() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isDemo, setIsDemo] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [deviations, setDeviations] = useState<any[]>([]);
   
   const [selectedFilter, setSelectedFilter] = useState<'red' | 'green' | 'blue' | null>(null);
   
@@ -348,6 +375,7 @@ export default function App() {
       const candidatesToCheck = siteData; 
       const batchSize = 20; 
       let bestStationFound = null;
+      let collectedDeviations: any[] = [];
 
       for (let i = 0; i < candidatesToCheck.length; i += batchSize) {
         const batch = candidatesToCheck.slice(i, i + batchSize);
@@ -360,6 +388,13 @@ export default function App() {
 
                 const depData = await depRes.json();
                 const rawDeps = depData.departures || [];
+
+                // Extract Deviations from ALL departures in this call to be thorough
+                rawDeps.forEach((d: any) => {
+                    if (d.deviations) {
+                        collectedDeviations.push(...d.deviations);
+                    }
+                });
 
                 const validMetroDeps = rawDeps.filter((d: any) => {
                     const line = d.line.designation;
@@ -410,6 +445,15 @@ export default function App() {
         transport: d.line.transport_mode,
         isShort: d.isShort
       }));
+
+      // De-duplicate deviations based on message
+      const uniqueDeviations = Array.from(new Set(collectedDeviations.map(d => d.message)))
+        .map(msg => {
+          return collectedDeviations.find(d => d.message === msg);
+        })
+        .filter(d => d && !d.message.toLowerCase().includes("kort tåg")); // Don't show short train as global alert
+
+      setDeviations(uniqueDeviations);
 
       setStation({
         name: bestStationFound.name,
@@ -471,7 +515,18 @@ export default function App() {
           </h1>
         </div>
         
-        <div className="flex space-x-3">
+        <div className="flex space-x-3 items-center">
+           {/* SERVICE ALERT BUTTON */}
+           {deviations.length > 0 && (
+             <button 
+               onClick={() => setIsAlertOpen(true)}
+               className="p-3 bg-[#222] rounded-full hover:bg-[#333] active:scale-95 transition-all border border-[#333] relative"
+             >
+               <AlertTriangle size={20} className="text-[#fde502]" />
+               <span className="absolute top-0 right-0 -mt-1 -mr-1 h-3 w-3 bg-red-500 rounded-full border border-black"></span>
+             </button>
+           )}
+
            <button 
             onClick={() => setIsSearchOpen(true)} 
             className="p-3 bg-[#222] rounded-full hover:bg-[#333] active:scale-95 transition-all border border-[#333]"
@@ -608,6 +663,35 @@ export default function App() {
                     <p>Type to find a station</p>
                  </div>
               )}
+           </div>
+        </div>
+      )}
+
+      {/* ALERT MODAL */}
+      {isAlertOpen && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col animate-in slide-in-from-bottom duration-200">
+           <div className="p-5 border-b border-[#222] flex items-center gap-4 bg-black sticky top-0">
+              <button onClick={() => setIsAlertOpen(false)} className="p-2 bg-[#222] rounded-full hover:bg-[#333]">
+                <ArrowLeft className="text-white" size={24} />
+              </button>
+              <h2 className="text-xl font-bold text-white">Traffic Alerts</h2>
+           </div>
+           
+           <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              {deviations.map((dev, idx) => (
+                <div key={idx} className="p-4 bg-[#111] rounded-xl border border-[#222]">
+                   <div className="flex items-start gap-3 mb-2">
+                      <AlertTriangle className="text-[#fde502] shrink-0 mt-1" size={20} />
+                      <div>
+                        <h3 className="text-lg font-bold text-white leading-tight mb-1">{dev.header || "Traffic Notice"}</h3>
+                        <p className="text-gray-300 text-sm mb-3">{dev.message}</p>
+                        <p className="text-gray-500 text-xs italic border-t border-[#333] pt-2">
+                          {translateAlert(dev.message)}
+                        </p>
+                      </div>
+                   </div>
+                </div>
+              ))}
            </div>
         </div>
       )}
