@@ -38,31 +38,6 @@ const MOCK_STATION = {
   ]
 };
 
-// --- TRANSLATION DICTIONARY ---
-const SWEDISH_TERMS: Record<string, string> = {
-  "signalfel": "Signal failure",
-  "vagnfel": "Train malfunction",
-  "spårfel": "Track fault",
-  "förseningar": "Delays",
-  "inställda avgångar": "Cancelled departures",
-  "olycka": "Accident",
-  "sjukdomsfall": "Medical emergency",
-  "polisingripande": "Police intervention",
-  "tekniskt fel": "Technical fault",
-  "kort tåg": "Short train",
-  "banarbete": "Track work",
-  "ersättningsbussar": "Replacement buses",
-  "inställt": "Cancelled"
-};
-
-const translateAlert = (text: string) => {
-  const lower = text.toLowerCase();
-  for (const [key, value] of Object.entries(SWEDISH_TERMS)) {
-    if (lower.includes(key)) return value;
-  }
-  return "Operational disruption"; // Fallback
-};
-
 // --- STATION DATABASE (For Offline Search) ---
 const METRO_STATIONS_DB = [
   { name: "Abrahamsberg", lat: 59.336, lng: 17.953 },
@@ -685,9 +660,6 @@ export default function App() {
                       <div>
                         <h3 className="text-lg font-bold text-white leading-tight mb-1">{dev.header || "Traffic Notice"}</h3>
                         <p className="text-gray-300 text-sm mb-3">{dev.message}</p>
-                        <p className="text-gray-500 text-xs italic border-t border-[#333] pt-2">
-                          {translateAlert(dev.message)}
-                        </p>
                       </div>
                    </div>
                 </div>
