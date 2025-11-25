@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { RefreshCw, AlertTriangle, MapPin, Clock, Search, Navigation } from 'lucide-react';
+import { RefreshCw, AlertTriangle, MapPin, Clock, Search } from 'lucide-react';
 
 // --- CONFIGURATION ---
 const API_BASE = "https://transport.integration.sl.se/v1";
@@ -32,9 +32,6 @@ const MOCK_STATION = {
 };
 
 // --- STATION ZONES FOR T-CENTRALEN LOGIC ---
-// We classify stations as being "North", "South", or "West" relative to T-Centralen.
-// If Current Station and Destination are in DIFFERENT zones, the train passes T-C.
-
 const ZONES: any = {
   // RED LINE
   red_north: ["Mörby centrum", "Danderyds sjukhus", "Bergshamra", "Universitetet", "Tekniska högskolan", "Stadion", "Ropsten", "Gärdet", "Karlaplan", "Östermalmstorg"],
