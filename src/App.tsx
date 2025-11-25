@@ -15,6 +15,13 @@ const LINE_COLORS: any = {
   "19": "bg-[#179D4D]",
 };
 
+// Line Groupings for Filters
+const LINE_GROUPS: any = {
+  blue: ["10", "11"],
+  red: ["13", "14"],
+  green: ["17", "18", "19"]
+};
+
 // Strict list of Metro lines
 const METRO_LINES = ['10', '11', '13', '14', '17', '18', '19'];
 
@@ -231,6 +238,8 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   
+  const [selectedFilter, setSelectedFilter] = useState<'red' | 'green' | 'blue' | null>(null);
+  
   const locationRef = useRef<any>(null);
   const hasFetchedRef = useRef(false);
 
@@ -429,8 +438,14 @@ export default function App() {
       if (location) fetchNearestStation(location.lat, location.lng);
   };
 
+  // FILTERED DEPARTURES
+  const filteredDepartures = station ? station.departures.filter((d: any) => {
+    if (!selectedFilter) return true;
+    return LINE_GROUPS[selectedFilter].includes(d.line);
+  }) : [];
+
   return (
-    <div className="min-h-screen bg-black text-white font-inter selection:bg-gray-700 pb-12">
+    <div className="min-h-screen bg-black text-white font-inter selection:bg-gray-700 pb-32">
       
       {/* HEADER */}
       <header className="px-5 pt-14 pb-4 flex justify-between items-end bg-gradient-to-b from-[#111] to-black sticky top-0 z-30 border-b border-[#222]">
@@ -486,20 +501,51 @@ export default function App() {
            </div>
         )}
 
-        {station && station.departures.length === 0 && (
+        {station && filteredDepartures.length === 0 && (
           <div className="text-center py-20 text-gray-500">
             <Clock size={48} className="mx-auto mb-4 opacity-30" />
             <p className="text-lg font-medium">No departures found soon.</p>
           </div>
         )}
 
-        {station && station.departures.map((dep: any, idx: number) => (
+        {station && filteredDepartures.map((dep: any, idx: number) => (
           <DepartureRow key={idx} dep={dep} currentStation={station.name} />
         ))}
       </main>
       
-      {/* FOOTER */}
-      <div className="fixed bottom-0 left-0 right-0 bg-black/80 backdrop-blur-md border-t border-[#222] p-4 pb-8 text-center">
+      {/* FOOTER WITH FILTERS */}
+      <div className="fixed bottom-0 left-0 right-0 bg-black/90 backdrop-blur-xl border-t border-[#222] pb-8 pt-4 px-4 flex flex-col items-center space-y-4">
+        
+        {/* T-Centralen Filters */}
+        {station && station.name === "T-Centralen" && (
+          <div className="flex w-full max-w-sm space-x-2 justify-center">
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'blue' ? null : 'blue')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
+                ${selectedFilter === 'blue' ? 'bg-[#0078BF] border-[#0078BF] text-white' : 'bg-[#111] border-[#0078BF] text-[#0078BF]'}
+              `}
+            >
+              Blue
+            </button>
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'red' ? null : 'red')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
+                ${selectedFilter === 'red' ? 'bg-[#D71D24] border-[#D71D24] text-white' : 'bg-[#111] border-[#D71D24] text-[#D71D24]'}
+              `}
+            >
+              Red
+            </button>
+            <button 
+              onClick={() => setSelectedFilter(selectedFilter === 'green' ? null : 'green')}
+              className={`flex-1 h-12 rounded-xl font-bold text-lg transition-all border-2 flex items-center justify-center
+                ${selectedFilter === 'green' ? 'bg-[#179D4D] border-[#179D4D] text-white' : 'bg-[#111] border-[#179D4D] text-[#179D4D]'}
+              `}
+            >
+              Green
+            </button>
+          </div>
+        )}
+
         <p className="text-[10px] font-medium text-gray-600 tracking-wide">
           DATA: TRAFIKLAB & SL
           {lastUpdated && <span className="opacity-50 ml-2">UPDATED {lastUpdated.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>}
