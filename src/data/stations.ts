@@ -1,6 +1,6 @@
 // All Stockholm metro stations with their SL Transport API site IDs.
 // Generated from /v1/stop-points (stop areas of type METROSTN) and verified
-// against /v1/sites/{id}/departures?transport=METRO in December 2026.
+// against /v1/sites/{id}/departures?transport=METRO in December 2026 (100 stations).
 // Keeping this list in the app means we never have to download the full
 // 1.3 MB /v1/sites list or probe bus stops to find the nearest metro.
 
@@ -53,6 +53,7 @@ export const STATIONS: Station[] = [
   { name: "Hägerstensåsen", siteId: 9262, lat: 59.29517, lon: 17.97844, lines: ["14"] },
   { name: "Hässelby gård", siteId: 9101, lat: 59.36706, lon: 17.84434, lines: ["17","18","19"] },
   { name: "Hässelby strand", siteId: 9100, lat: 59.36174, lon: 17.83247, lines: ["17","18","19"] },
+  { name: "Högdalen", siteId: 9162, lat: 59.26312, lon: 18.04117, lines: ["19"] },
   { name: "Hökarängen", siteId: 9179, lat: 59.25793, lon: 18.08251, lines: ["18"] },
   { name: "Hötorget", siteId: 9119, lat: 59.33561, lon: 18.06296, lines: ["17","18","19"] },
   { name: "Islandstorget", siteId: 9106, lat: 59.346, lon: 17.89325, lines: ["17","18","19"] },
@@ -128,6 +129,14 @@ export const GROUP_COLOR: Record<LineGroup, string> = {
   blue: "#0078BF",
   red: "#D71D24",
   green: "#179D4D",
+};
+
+// Brighter versions of the line colours for text and glows on the dark
+// background ("neon" dark mode, as in Transit 6).
+export const GROUP_NEON: Record<LineGroup, string> = {
+  blue: "#3BA3FF",
+  red: "#FF5252",
+  green: "#33D17A",
 };
 
 export const GROUP_LABEL: Record<LineGroup, string> = {

@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        inter: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["Figtree", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
       },
       transitionDuration: { 250: "250ms" },
       keyframes: {

@@ -4,7 +4,8 @@ import { STATION_BY_ID, type LineGroup, type Station } from "./data/stations";
 import { distanceM, formatDistance, nearestStations, walkMinutes } from "./lib/geo";
 import { load, save } from "./lib/storage";
 import { useBoard, useGeolocation, useNow, usePullToRefresh } from "./hooks";
-import { DepartureRow, LineFilter, Notices, SearchSheet, SkeletonList } from "./components";
+import { Notices, SearchSheet } from "./components";
+import { BoardRow, LineTabs, NextTrainCard, SkeletonBoard, SmartStatus, groupByDirection } from "./board";
 
 // Only switch to a different "nearest" station once it is clearly closer,
 // so standing between two stations doesn't make the board flicker.
@@ -63,6 +64,8 @@ export default function App() {
     );
   }, [shownBoard, now, filter]);
 
+  const directions = useMemo(() => groupByDirection(departures, now, walkMin), [departures, now, walkMin]);
+
   const { pull, refreshing, ready } = usePullToRefresh(refresh);
   const spinning = loading || refreshing;
 
@@ -89,12 +92,12 @@ export default function App() {
   else subtitle = "Nearest metro";
 
   return (
-    <div className="min-h-[100dvh] bg-black text-white font-inter pb-[calc(9rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-[100dvh] bg-black text-white font-sans antialiased">
       {/* Pull-to-refresh indicator */}
       <div
         className="fixed left-0 right-0 z-20 flex justify-center pointer-events-none"
         style={{
-          top: `calc(env(safe-area-inset-top) + 6.5rem)`,
+          top: `calc(env(safe-area-inset-top) + 7rem)`,
           transform: `translateY(${pull - 40}px)`,
           opacity: Math.min(1, pull / 50),
           transition: pull === 0 || refreshing ? "transform 300ms ease, opacity 300ms ease" : "none",
@@ -109,125 +112,136 @@ export default function App() {
         </div>
       </div>
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-30 px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-4 bg-black/75 backdrop-blur-xl border-b border-white/[0.06]">
-        <div className="flex justify-between items-end gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-white/45 mb-1">
-              {pinnedId ? <MapPin size={13} /> : <LocateFixed size={13} />}
-              <span className="text-[11px] font-bold tracking-widest uppercase truncate">{subtitle}</span>
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <h1
-                key={station?.siteId ?? "none"}
-                className="text-[28px] font-extrabold tracking-tight truncate leading-tight motion-safe:animate-fade-in"
-              >
-                {station ? station.name : geoStatus === "locating" ? "Locating…" : "Choose a station"}
-              </h1>
-              {station && (
-                <button
-                  onClick={() => toggleFavorite(station.siteId)}
-                  className="p-1 -m-1 active:scale-90 transition-transform"
-                  aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+      <div className="mx-auto max-w-xl">
+        {/* HEADER */}
+        <header className="sticky top-0 z-30 px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-4 bg-black/80 backdrop-blur-2xl">
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 text-white/50">
+                {pinnedId ? <MapPin size={13} /> : <LocateFixed size={13} />}
+                <span className="text-[13px] font-semibold truncate">{subtitle}</span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 min-w-0">
+                <h1
+                  key={station?.siteId ?? "none"}
+                  className="text-[34px] font-extrabold tracking-[-0.02em] truncate leading-[1.1] motion-safe:animate-fade-in"
                 >
-                  <Star size={18} className={isFav ? "text-[#fde502] fill-current" : "text-white/25"} />
-                </button>
-              )}
+                  {station ? station.name : geoStatus === "locating" ? "Locating…" : "Choose a station"}
+                </h1>
+                {station && (
+                  <button
+                    onClick={() => toggleFavorite(station.siteId)}
+                    className="p-1.5 -m-1 active:scale-90 transition-transform"
+                    aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+                  >
+                    <Star size={20} className={isFav ? "text-[#fde502] fill-current" : "text-white/25"} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2 items-center shrink-0 pt-1">
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search stations"
+                className="h-11 w-11 flex items-center justify-center bg-white/[0.08] rounded-full active:scale-90 transition-transform"
+              >
+                <Search size={19} />
+              </button>
+              <button
+                onClick={() => refresh()}
+                disabled={spinning || !station}
+                aria-label="Refresh"
+                className="h-11 w-11 flex items-center justify-center bg-white/[0.08] rounded-full active:scale-90 transition-transform disabled:opacity-60"
+              >
+                <RefreshCw size={19} className={spinning ? "animate-spin" : ""} />
+              </button>
             </div>
           </div>
 
-          <div className="flex gap-2.5 items-center shrink-0">
+          {pinnedId && geoStatus === "ok" && (
             <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search stations"
-              className="h-11 w-11 flex items-center justify-center bg-white/[0.08] rounded-full active:scale-90 transition-transform border border-white/10"
+              onClick={() => setPinnedId(null)}
+              className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#3BA3FF] bg-[#3BA3FF]/15 rounded-full px-3 py-1.5 active:scale-95 transition-transform motion-safe:animate-fade-in"
             >
-              <Search size={19} />
+              <LocateFixed size={13} /> Back to nearest
             </button>
-            <button
-              onClick={() => refresh()}
-              disabled={spinning || !station}
-              aria-label="Refresh"
-              className="h-11 w-11 flex items-center justify-center bg-white/[0.08] rounded-full active:scale-90 transition-transform border border-white/10 disabled:opacity-60"
-            >
-              <RefreshCw size={19} className={spinning ? "animate-spin" : ""} />
-            </button>
-          </div>
-        </div>
-
-        {pinnedId && geoStatus === "ok" && (
-          <button
-            onClick={() => setPinnedId(null)}
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#5bb8ff] bg-[#0078BF]/15 rounded-full px-3 py-1.5 active:scale-95 transition-transform motion-safe:animate-fade-in"
-          >
-            <LocateFixed size={13} /> Back to nearest
-          </button>
-        )}
-      </header>
-
-      {/* STATUS */}
-      {error && (
-        <div className="mx-4 mt-3 flex items-center gap-2.5 rounded-2xl bg-white/[0.05] px-4 py-3 text-sm text-white/70 motion-safe:animate-fade-in">
-          <WifiOff size={16} className="text-amber-300 shrink-0" />
-          <span className="flex-1">{error}</span>
-          <button onClick={() => refresh()} className="font-bold text-white">
-            Retry
-          </button>
-        </div>
-      )}
-
-      {(geoStatus === "denied" || geoStatus === "unavailable") && !pinnedId && !station && (
-        <div className="mx-4 mt-6 rounded-2xl bg-[#111] border border-white/[0.06] p-5 text-center">
-          <LocateFixed className="mx-auto mb-3 text-white/40" size={28} />
-          <p className="font-bold">Location is off</p>
-          <p className="text-sm text-white/50 mt-1">
-            Allow location access to see the closest station, or pick one yourself.
-          </p>
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="mt-4 rounded-full bg-white text-black font-bold px-5 py-2.5 active:scale-95 transition-transform"
-          >
-            Choose station
-          </button>
-        </div>
-      )}
-
-      {shownBoard && <Notices notices={shownBoard.notices} />}
-
-      {/* LIST */}
-      <main className="px-4 pt-4">
-        {station && !shownBoard && <SkeletonList />}
-        {!station && geoStatus === "locating" && <SkeletonList />}
-
-        {shownBoard && departures.length === 0 && (
-          <div className="text-center py-20 text-white/40 motion-safe:animate-fade-in">
-            <Clock size={44} className="mx-auto mb-4 opacity-40" />
-            <p className="text-lg font-semibold">No departures in the next hour</p>
-          </div>
-        )}
-
-        {shownBoard && station && (
-          <ul className={`space-y-3 transition-opacity duration-300 ${board ? "" : "opacity-60"}`}>
-            {departures.map((dep) => (
-              <DepartureRow key={dep.key} dep={dep} now={now} stationName={station.name} walkMin={walkMin} />
-            ))}
-          </ul>
-        )}
-      </main>
-
-      {station && <LineFilter station={station} value={filter} onChange={setFilter} />}
-
-      {/* FOOTER */}
-      <footer className="fixed bottom-0 left-0 right-0 z-30 bg-black/80 backdrop-blur-xl border-t border-white/[0.06] pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center">
-        <p className="text-[10px] font-semibold text-white/35 tracking-wide uppercase">
-          Data: Trafiklab &amp; SL
-          {lastUpdated && (
-            <span className={`ml-2 ${isStale ? "text-amber-400/80" : ""}`}>
-              Updated {lastUpdated.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}
-            </span>
           )}
-        </p>
-      </footer>
+        </header>
+
+        <main className="px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-4">
+          {error && (
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white/[0.06] px-4 py-3 text-sm text-white/75 motion-safe:animate-fade-in">
+              <WifiOff size={16} className="text-amber-300 shrink-0" />
+              <span className="flex-1">{error}</span>
+              <button onClick={() => refresh()} className="font-bold text-white">
+                Retry
+              </button>
+            </div>
+          )}
+
+          {(geoStatus === "denied" || geoStatus === "unavailable") && !pinnedId && !station && (
+            <div className="mt-4 rounded-[28px] bg-white/[0.05] p-6 text-center">
+              <LocateFixed className="mx-auto mb-3 text-white/40" size={28} />
+              <p className="text-lg font-bold">Location is off</p>
+              <p className="text-[15px] text-white/50 mt-1">
+                Allow location access to see the closest station, or pick one yourself.
+              </p>
+              <button
+                onClick={() => setSearchOpen(true)}
+                className="mt-5 rounded-full bg-white text-black font-bold px-6 py-3 active:scale-95 transition-transform"
+              >
+                Choose station
+              </button>
+            </div>
+          )}
+
+          {((station && !shownBoard) || (!station && geoStatus === "locating")) && <SkeletonBoard />}
+
+          {shownBoard && station && (
+            <div className={`space-y-4 transition-opacity duration-300 ${board ? "" : "opacity-60"}`}>
+              <SmartStatus departures={departures} now={now} walkMin={walkMin} />
+              <Notices notices={shownBoard.notices} />
+
+              {directions.length > 0 && (
+                <section className="space-y-3" aria-label="Next trains">
+                  {directions.map((dir) => (
+                    <NextTrainCard key={dir.key} dir={dir} now={now} stationName={station.name} />
+                  ))}
+                </section>
+              )}
+
+              <section aria-label="All departures" className="pt-4">
+                <div className="flex items-center justify-between gap-3 pb-1">
+                  <h2 className="text-[20px] font-extrabold tracking-tight">Departures</h2>
+                  <LineTabs station={station} value={filter} onChange={setFilter} />
+                </div>
+                {departures.length === 0 ? (
+                  <div className="text-center py-16 text-white/40 motion-safe:animate-fade-in">
+                    <Clock size={40} className="mx-auto mb-3 opacity-40" />
+                    <p className="text-[17px] font-semibold">No departures in the next hour</p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-white/[0.07]">
+                    {departures.map((dep) => (
+                      <BoardRow key={dep.key} dep={dep} now={now} stationName={station.name} walkMin={walkMin} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+
+          <footer className="pt-6 text-center text-[12px] font-medium text-white/30">
+            Data from Trafiklab &amp; SL
+            {lastUpdated && (
+              <span className={isStale ? "text-amber-400/80" : ""}>
+                {" "}· Updated {lastUpdated.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            )}
+          </footer>
+        </main>
+      </div>
 
       <SearchSheet
         open={searchOpen}
