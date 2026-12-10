@@ -7,7 +7,7 @@ import { WalkSheet } from "./WalkSheet";
 import { load, save } from "./lib/storage";
 import { useBoard, useGeolocation, useNow, usePullToRefresh } from "./hooks";
 import { Notices, SearchSheet } from "./components";
-import { BoardRow, LineTabs, NextTrainCard, SkeletonBoard, SmartStatus, groupByDirection } from "./board";
+import { BoardRow, LineTabs, NextTrainCard, SkeletonBoard, SmartStatus, groupByDirection, hideTowards } from "./board";
 
 // Only switch to a different "nearest" station once it is clearly closer,
 // so standing between two stations doesn't make the board flicker.
@@ -83,10 +83,9 @@ export default function App() {
   const departures = useMemo(() => {
     if (!shownBoard) return [];
     // Hide trains that left more than a minute ago (cached data can be old)
-    return shownBoard.departures.filter(
-      (d) => d.expected > now - 60_000 && (!filter || d.group === filter),
-    );
-  }, [shownBoard, now, filter]);
+    const shown = station ? hideTowards(shownBoard.departures, station.name) : shownBoard.departures;
+    return shown.filter((d) => d.expected > now - 60_000 && (!filter || d.group === filter));
+  }, [shownBoard, now, filter, station]);
 
   const directions = useMemo(() => groupByDirection(departures, now, need), [departures, now, need]);
 

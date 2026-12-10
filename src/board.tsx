@@ -20,6 +20,27 @@ import { minutesUntil, type Departure } from "./lib/sl";
 // Destinations marked with a heart instead of the T-Centralen icon.
 export const FAVORITE_DESTINATIONS = ["Ropsten", "Gärdet"];
 
+// The "Leave in X" line prefers trains to this destination whenever one is coming.
+export const PRIORITY_DESTINATION = "Ropsten";
+
+// At these stations, hide trains heading towards the given destination
+// (e.g. at Gärdet only show trains into the city, not towards Ropsten).
+export const HIDE_TOWARDS: Record<string, string> = { "Gärdet": "Ropsten" };
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Drop departures going towards the hidden destination at this station. */
+export function hideTowards(departures: Departure[], stationName: string): Departure[] {
+  const target = HIDE_TOWARDS[stationName];
+  if (!target) return departures;
+  // Everything in the same direction (line colour + direction code) as trains
+  // ending at the target goes that way too, even if it terminates earlier.
+  const dirs = new Set(
+    departures.filter((d) => sameName(d.destination, target)).map((d) => `${d.group}-${d.direction}`),
+  );
+  return departures.filter((d) => !sameName(d.destination, target) && !dirs.has(`${d.group}-${d.direction}`));
+}
+
 const clock = (t: number) =>
   new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" });
 
@@ -245,7 +266,8 @@ export function SmartStatus({
   let text: React.ReactNode;
   let tone = "#ffffff";
   if (need) {
-    const target = live.find((d) => minutesUntil(d.expected, now) >= (needFor(need, d) ?? 0));
+    const catchable = live.filter((d) => minutesUntil(d.expected, now) >= (needFor(need, d) ?? 0));
+    const target = catchable.find((d) => sameName(d.destination, PRIORITY_DESTINATION)) ?? catchable[0];
     if (!target) return null;
     const slack = minutesUntil(target.expected, now) - (needFor(need, target) ?? 0);
     tone = GROUP_NEON[target.group];
@@ -260,7 +282,7 @@ export function SmartStatus({
         </>
       );
   } else {
-    const next = live[0];
+    const next = live.find((d) => sameName(d.destination, PRIORITY_DESTINATION)) ?? live[0];
     const m = minutesUntil(next.expected, now);
     tone = GROUP_NEON[next.group];
     text = (
