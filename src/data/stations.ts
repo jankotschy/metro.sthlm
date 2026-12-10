@@ -139,10 +139,17 @@ export const GROUP_NEON: Record<LineGroup, string> = {
   green: "#33D17A",
 };
 
+// Line colours in Swedish, as SL and Stockholmers say them.
 export const GROUP_LABEL: Record<LineGroup, string> = {
-  blue: "Blue",
-  red: "Red",
-  green: "Green",
+  blue: "Blå",
+  red: "Röd",
+  green: "Grön",
+};
+
+export const LINE_NAME: Record<LineGroup, string> = {
+  blue: "Blå linjen",
+  red: "Röda linjen",
+  green: "Gröna linjen",
 };
 
 export const METRO_LINES = Object.keys(LINE_GROUP);

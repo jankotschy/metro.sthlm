@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, Footprints, Minus, Plus, SlidersHorizontal } from "lucide-react";
-import { GROUP_LABEL, GROUP_NEON, groupsFor, type Station } from "./data/stations";
+import { GROUP_NEON, LINE_NAME, groupsFor, type Station } from "./data/stations";
 import { formatDistance } from "./lib/geo";
 import { PACE_LABEL, type Pace, type WalkEstimate } from "./lib/walk";
 
@@ -81,7 +81,7 @@ export function WalkSheet({
               <Row
                 key={g}
                 icon={<ArrowDownToLine size={17} />}
-                title={`Down to the ${GROUP_LABEL[g].toLowerCase()} line`}
+                title={`Down to ${LINE_NAME[g]}`}
                 titleColor={GROUP_NEON[g]}
                 detail="Gates, escalators, platform"
                 value={`${inside(g)} min`}

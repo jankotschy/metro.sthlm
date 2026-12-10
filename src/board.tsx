@@ -8,6 +8,7 @@ import { ChevronRight, Footprints, Heart, TrainFront } from "lucide-react";
 import {
   GROUP_COLOR,
   GROUP_LABEL,
+  LINE_NAME,
   GROUP_NEON,
   LINE_GROUP,
   groupsFor,
@@ -155,8 +156,7 @@ export function NextTrainCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: neon }}>
             <TrainFront size={14} />
-            {GROUP_LABEL[dir.group]} line
-            {hero.platform && <span className="text-white/45">· Track {hero.platform}</span>}
+            {LINE_NAME[dir.group]}
           </div>
           <div className="mt-3 flex items-center gap-3 min-w-0">
             <LineBadge line={hero.line} size={40} />
