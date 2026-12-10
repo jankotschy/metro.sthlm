@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, LocateFixed, MapPin, RefreshCw, Search, Star, WifiOff } from "lucide-react";
 import { STATION_BY_ID, type LineGroup, type Station } from "./data/stations";
-import { distanceM, formatDistance, nearestStations, walkMinutes } from "./lib/geo";
+import { distanceM, formatDistance, nearestStations } from "./lib/geo";
+import { estimateWalk, minNeed, type Pace } from "./lib/walk";
+import { WalkSheet } from "./WalkSheet";
 import { load, save } from "./lib/storage";
 import { useBoard, useGeolocation, useNow, usePullToRefresh } from "./hooks";
 import { Notices, SearchSheet } from "./components";
@@ -41,7 +43,29 @@ export default function App() {
   const shownBoard = board ?? (staleBoard && staleBoard.siteId === siteId ? staleBoard : null);
 
   const distance = coords && station ? distanceM(coords, station) : null;
-  const walkMin = !pinnedId && distance != null && distance < 2500 ? walkMinutes(distance) : null;
+  // Time from where you are to the platform: street walk to the nearest
+  // entrance + time inside the station (depth) + your own adjustment.
+  const [pace, setPaceState] = useState<Pace>(() => load("pace", "normal"));
+  const setPace = (p: Pace) => {
+    setPaceState(p);
+    save("pace", p);
+  };
+  const [adjustments, setAdjustments] = useState<Record<number, number>>(() => load("adjust", {}));
+  const adjust = station ? (adjustments[station.siteId] ?? 0) : 0;
+  const setAdjust = (n: number) => {
+    if (!station) return;
+    setAdjustments((a) => {
+      const next = { ...a, [station.siteId]: n };
+      save("adjust", next);
+      return next;
+    });
+  };
+  const walk = useMemo(
+    () => (coords && station && distance != null && distance < 2500 ? estimateWalk(coords, station, pace, adjust) : null),
+    [coords, station, distance, pace, adjust],
+  );
+  const need = walk?.needMin ?? null;
+  const [walkOpen, setWalkOpen] = useState(false);
 
   const [filter, setFilter] = useState<LineGroup | null>(null);
   useEffect(() => setFilter(null), [siteId]);
@@ -64,7 +88,7 @@ export default function App() {
     );
   }, [shownBoard, now, filter]);
 
-  const directions = useMemo(() => groupByDirection(departures, now, walkMin), [departures, now, walkMin]);
+  const directions = useMemo(() => groupByDirection(departures, now, need), [departures, now, need]);
 
   const { pull, refreshing, ready } = usePullToRefresh(refresh);
   const spinning = loading || refreshing;
@@ -86,8 +110,8 @@ export default function App() {
   const isStale = shownBoard && now - shownBoard.fetchedAt > 90_000;
 
   let subtitle: string;
-  if (pinnedId) subtitle = distance != null ? `Chosen station · ${formatDistance(distance)}` : "Chosen station";
-  else if (distance != null) subtitle = `${formatDistance(distance)} · ${walkMinutes(distance)} min walk`;
+  if (walk) subtitle = `${pinnedId ? "Chosen · " : ""}${formatDistance(walk.toEntranceM)} · ${minNeed(walk)} min to platform`;
+  else if (pinnedId) subtitle = distance != null ? `Chosen station · ${formatDistance(distance)}` : "Chosen station";
   else if (geoStatus === "locating") subtitle = "Finding your location…";
   else subtitle = "Nearest metro";
 
@@ -200,7 +224,7 @@ export default function App() {
 
           {shownBoard && station && (
             <div className={`space-y-4 transition-opacity duration-300 ${board ? "" : "opacity-60"}`}>
-              <SmartStatus departures={departures} now={now} walkMin={walkMin} />
+              <SmartStatus departures={departures} now={now} need={need} onOpen={walk ? () => setWalkOpen(true) : undefined} />
               <Notices notices={shownBoard.notices} />
 
               {directions.length > 0 && (
@@ -224,7 +248,7 @@ export default function App() {
                 ) : (
                   <ul className="divide-y divide-white/[0.07]">
                     {departures.map((dep) => (
-                      <BoardRow key={dep.key} dep={dep} now={now} stationName={station.name} walkMin={walkMin} />
+                      <BoardRow key={dep.key} dep={dep} now={now} stationName={station.name} need={need} />
                     ))}
                   </ul>
                 )}
@@ -242,6 +266,19 @@ export default function App() {
           </footer>
         </main>
       </div>
+
+      {station && walk && (
+        <WalkSheet
+          open={walkOpen}
+          onClose={() => setWalkOpen(false)}
+          station={station}
+          est={walk}
+          pace={pace}
+          setPace={setPace}
+          adjust={adjust}
+          setAdjust={setAdjust}
+        />
+      )}
 
       <SearchSheet
         open={searchOpen}

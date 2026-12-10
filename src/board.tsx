@@ -4,7 +4,7 @@
 //  - Flighty (Apple Design Award): a real departure board as the model, one
 //    line per train, "boringly obvious", and a status line that changes with
 //    context (leave now / leave in N min / you'll miss it).
-import { Footprints, Heart, TrainFront } from "lucide-react";
+import { ChevronRight, Footprints, Heart, TrainFront } from "lucide-react";
 import {
   GROUP_COLOR,
   GROUP_LABEL,
@@ -85,8 +85,12 @@ export interface DirectionGroup {
   later: Departure[];
 }
 
+/** Minutes needed to reach the platform per line colour (null = unknown). */
+export type Need = Partial<Record<LineGroup, number>> | null;
+const needFor = (need: Need, d: Departure) => need?.[d.group] ?? null;
+
 /** One card per line colour and direction, showing the next catchable train. */
-export function groupByDirection(departures: Departure[], now: number, walkMin: number | null): DirectionGroup[] {
+export function groupByDirection(departures: Departure[], now: number, need: Need): DirectionGroup[] {
   const map = new Map<string, Departure[]>();
   for (const d of departures) {
     if (d.cancelled) continue;
@@ -96,7 +100,7 @@ export function groupByDirection(departures: Departure[], now: number, walkMin: 
   }
   const out: DirectionGroup[] = [];
   for (const [key, list] of map) {
-    const catchable = walkMin == null ? list : list.filter((d) => minutesUntil(d.expected, now) >= walkMin);
+    const catchable = list.filter((d) => minutesUntil(d.expected, now) >= (needFor(need, d) ?? 0));
     const pool = catchable.length ? catchable : list;
     out.push({ key, group: pool[0].group, hero: pool[0], later: pool.slice(1, 4) });
   }
@@ -179,15 +183,16 @@ export function BoardRow({
   dep,
   now,
   stationName,
-  walkMin,
+  need,
 }: {
   dep: Departure;
   now: number;
   stationName: string;
-  walkMin: number | null;
+  need: Need;
 }) {
   const minutes = minutesUntil(dep.expected, now);
-  const tooSoon = walkMin != null && minutes >= 0 && minutes < walkMin;
+  const n = needFor(need, dep);
+  const tooSoon = n != null && minutes >= 0 && minutes < n;
   const neon = GROUP_NEON[dep.group];
   return (
     <li
@@ -207,7 +212,7 @@ export function BoardRow({
           {dep.platform && <span>Track {dep.platform}</span>}
           {dep.isShort && <span className="text-[#fde502]">Kort tåg</span>}
           {dep.cancelled && <span className="text-red-400">Cancelled</span>}
-          {tooSoon && !dep.cancelled && <span>Too soon to walk</span>}
+          {tooSoon && !dep.cancelled && <span>You won't make it</span>}
         </div>
       </div>
       <span className="text-[20px] font-extrabold tabular-nums shrink-0" style={{ color: minutes <= 0 ? neon : undefined }}>
@@ -222,25 +227,27 @@ export function BoardRow({
   );
 }
 
-/** Context-aware status line, like Flighty's smart states. */
+/** Context-aware status line, like Flighty's smart states. Tap for the breakdown. */
 export function SmartStatus({
   departures,
   now,
-  walkMin,
+  need,
+  onOpen,
 }: {
   departures: Departure[];
   now: number;
-  walkMin: number | null;
+  need: Need;
+  onOpen?: () => void;
 }) {
   const live = departures.filter((d) => !d.cancelled && minutesUntil(d.expected, now) >= 0);
   if (live.length === 0) return null;
 
   let text: React.ReactNode;
   let tone = "#ffffff";
-  if (walkMin != null) {
-    const target = live.find((d) => minutesUntil(d.expected, now) >= walkMin);
+  if (need) {
+    const target = live.find((d) => minutesUntil(d.expected, now) >= (needFor(need, d) ?? 0));
     if (!target) return null;
-    const slack = minutesUntil(target.expected, now) - walkMin;
+    const slack = minutesUntil(target.expected, now) - (needFor(need, target) ?? 0);
     tone = GROUP_NEON[target.group];
     text =
       slack <= 0 ? (
@@ -264,12 +271,17 @@ export function SmartStatus({
   }
 
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-white/[0.06] px-4 py-3 text-[15px] text-white/80 motion-safe:animate-fade-in">
+    <button
+      onClick={onOpen}
+      disabled={!onOpen}
+      className="w-full text-left flex items-center gap-2.5 rounded-2xl bg-white/[0.06] px-4 py-3 text-[15px] text-white/80 motion-safe:animate-fade-in enabled:active:scale-[0.99] transition-transform"
+    >
       <span className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${tone}26`, color: tone }}>
         <Footprints size={15} />
       </span>
-      <span className="min-w-0 [&_b]:font-extrabold [&_b]:text-white">{text}</span>
-    </div>
+      <span className="flex-1 min-w-0 [&_b]:font-extrabold [&_b]:text-white">{text}</span>
+      {onOpen && <ChevronRight size={18} className="text-white/35 shrink-0" />}
+    </button>
   );
 }
 

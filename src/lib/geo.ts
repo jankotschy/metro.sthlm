@@ -24,11 +24,6 @@ export function nearestStations(pos: Coords, count = 1): { station: Station; dis
     .slice(0, count);
 }
 
-/** Rough walking time (straight-line distance × 1.3 detour factor, 80 m/min). */
-export function walkMinutes(distance: number): number {
-  return Math.max(1, Math.round((distance * 1.3) / 80));
-}
-
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.round(m / 10) * 10} m`;
   return `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
