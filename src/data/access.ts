@@ -18,6 +18,8 @@ export interface Access {
   depth?: number;
   /** Deeper platforms for some lines at interchanges (e.g. the blue line). */
   depthByGroup?: Partial<Record<"blue" | "red" | "green", number>>;
+  /** Known entrance → platform time in minutes (normal pace); overrides the depth estimate. */
+  minutes?: number;
 }
 
 const U = (depth: number): Access => ({ kind: "underground", depth });
@@ -31,7 +33,7 @@ export const ACCESS: Record<string, Access> = {
   "Farsta strand": U(5), "Fittja": S,
   "Fridhemsplan": { kind: "underground", depth: 8, depthByGroup: { blue: 25 } } /* est. */,
   "Fruängen": S, "Gamla stan": S, "Globen": S, "Gubbängen": S, "Gullmarsplan": S,
-  "Gärdet": U(22), "Hagsätra": S, "Hallonbergen": U(28), "Hallunda": S,
+  "Gärdet": { kind: "underground", depth: 22, minutes: 4 } /* set by hand: long walk inside */, "Hagsätra": S, "Hallonbergen": U(28), "Hallunda": S,
   "Hammarbyhöjden": S, "Hjulsta": U(20), "Hornstull": U(13), "Husby": U(20) /* est. */,
   "Huvudsta": U(25), "Hägerstensåsen": S, "Hässelby gård": S, "Hässelby strand": S,
   "Högdalen": S, "Hökarängen": S, "Hötorget": U(8) /* est. */, "Islandstorget": S,

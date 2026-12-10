@@ -45,6 +45,7 @@ export function nearestEntrance(pos: Coords, station: Station): { distance: numb
 export function stationMinutes(station: Station, group: LineGroup, pace: Pace): number {
   const a = ACCESS[station.name] ?? { kind: "underground", depth: 15 };
   const paceFactor = PACE_SPEED.normal / PACE_SPEED[pace];
+  if (a.minutes != null) return a.minutes * (0.5 + 0.5 * paceFactor);
   if (a.kind === "surface") return BASE_SURFACE * paceFactor;
   const depth = a.depthByGroup?.[group] ?? a.depth ?? 15;
   const base = a.kind === "partial" ? BASE_PARTIAL : BASE_SURFACE;
