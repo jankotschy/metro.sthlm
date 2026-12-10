@@ -9,12 +9,38 @@ export interface Departure {
   destination: string;
   /** Expected departure, epoch ms. */
   expected: number;
+  /** Timetabled departure, epoch ms. */
+  scheduled: number;
   /** SL's own label, e.g. "Nu", "3 min", "17:42". */
   display: string;
   platform?: string;
   direction: number;
   isShort: boolean;
   cancelled: boolean;
+}
+
+// SL attaches all sorts of notices to stations: broken lifts, closed
+// entrances, slippery platforms, safety reminders. Only messages about the
+// train service itself (delays, cancellations, stops in traffic) are kept.
+const DISRUPTION_WORDS = [
+  "försen", "försening", "inställ", "trafikstörning", "störning", "stopp i trafiken", "trafikstopp",
+  "ingen trafik", "uppehåll", "avbrott", "ersättningsbuss", "ersättningstrafik", "bussar ersätter",
+  "begränsad trafik", "glesare", "gles trafik", "färre avgångar", "längre restid", "extra restid",
+  "längre väntetid", "signalfel", "spårfel", "växelfel", "elfel", "strömavbrott", "tågfel", "fordonsfel",
+  "olycka", "obehöriga i spår", "obehörig person", "person i spår", "polisinsats", "räddningsinsats",
+  "brandlarm", "sjukdomsfall", "stannar inte", "passerar utan", "kör inte", "går inte", "enkelspår",
+  "vänder vid", "inga tåg",
+  "delay", "cancel", "disruption", "no trains", "suspended",
+];
+const FACILITY_WORDS = [
+  "hiss", "rulltrapp", "entré", "entrén", "uppgång", "biljetthall", "toalett", "otrygg", "trygghet",
+  "halt", "biljettkontroll", "kontrollant", "spärr", "laddplats",
+];
+
+export function isDisruption(text: string): boolean {
+  const t = text.toLowerCase();
+  if (FACILITY_WORDS.some((w) => t.includes(w))) return false;
+  return DISRUPTION_WORDS.some((w) => t.includes(w));
 }
 
 export interface Notice {
@@ -80,6 +106,7 @@ export async function fetchBoard(siteId: number, signal?: AbortSignal): Promise<
       group: LINE_GROUP[line],
       destination: d.destination,
       expected: parseStockholmTime(d.expected ?? d.scheduled),
+      scheduled: parseStockholmTime(d.scheduled ?? d.expected),
       display: d.display ?? "",
       platform: d.stop_point?.designation,
       direction: d.direction_code,
@@ -94,9 +121,19 @@ export async function fetchBoard(siteId: number, signal?: AbortSignal): Promise<
   for (const n of data.stop_deviations ?? []) {
     const lines: any[] = n.scope?.lines ?? [];
     const metro = lines.length === 0 || lines.some((l) => l.transport_mode === "METRO");
-    if (!metro || !n.message || seenMsg.has(n.message)) continue;
+    if (!metro || !n.message || seenMsg.has(n.message) || !isDisruption(n.message)) continue;
     seenMsg.add(n.message);
     notices.push({ id: n.id, message: n.message, importance: n.importance_level ?? 0 });
+  }
+  // Disruption messages attached to single departures (not "Kort tåg")
+  for (const d of data.departures ?? []) {
+    if (!METRO_LINES.includes(d.line?.designation)) continue;
+    for (const x of d.deviations ?? []) {
+      const msg = String(x.message ?? "");
+      if (!msg || seenMsg.has(msg) || !isDisruption(msg)) continue;
+      seenMsg.add(msg);
+      notices.push({ id: notices.length + 1_000_000, message: msg, importance: x.importance_level ?? 0 });
+    }
   }
   // Most important first
   notices.sort((a, b) => b.importance - a.importance);

@@ -4,6 +4,7 @@ import { STATION_BY_ID, type LineGroup, type Station } from "./data/stations";
 import { distanceM, formatDistance, nearestStations } from "./lib/geo";
 import { estimateWalk, minNeed, type Pace } from "./lib/walk";
 import { WalkSheet } from "./WalkSheet";
+import { findDisruptions } from "./lib/disruptions";
 import { load, save } from "./lib/storage";
 import { useBoard, useGeolocation, useNow, usePullToRefresh } from "./hooks";
 import { Notices, SearchSheet } from "./components";
@@ -80,12 +81,20 @@ export default function App() {
     });
   }, []);
 
-  const departures = useMemo(() => {
-    if (!shownBoard) return [];
+  // All trains this station shows (e.g. without Ropsten-bound ones at Gärdet)
+  const relevant = useMemo(
+    () => (!shownBoard ? [] : station ? hideTowards(shownBoard.departures, station.name) : shownBoard.departures),
+    [shownBoard, station],
+  );
+  const departures = useMemo(
     // Hide trains that left more than a minute ago (cached data can be old)
-    const shown = station ? hideTowards(shownBoard.departures, station.name) : shownBoard.departures;
-    return shown.filter((d) => d.expected > now - 60_000 && (!filter || d.group === filter));
-  }, [shownBoard, now, filter, station]);
+    () => relevant.filter((d) => d.expected > now - 60_000 && (!filter || d.group === filter)),
+    [relevant, now, filter],
+  );
+  const disruptions = useMemo(
+    () => (shownBoard ? findDisruptions(relevant, shownBoard.notices, now) : []),
+    [relevant, shownBoard, now],
+  );
 
   const directions = useMemo(() => groupByDirection(departures, now, need), [departures, now, need]);
 
@@ -224,7 +233,7 @@ export default function App() {
           {shownBoard && station && (
             <div className={`space-y-4 transition-opacity duration-300 ${board ? "" : "opacity-60"}`}>
               <SmartStatus departures={departures} now={now} need={need} onOpen={walk ? () => setWalkOpen(true) : undefined} />
-              <Notices notices={shownBoard.notices} />
+              <Notices items={disruptions} />
 
               {directions.length > 0 && (
                 <section className="space-y-3" aria-label="Next trains">

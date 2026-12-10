@@ -1,39 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Info, LocateFixed, Search, Star, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, LocateFixed, Search, Star, X } from "lucide-react";
 import { GROUP_COLOR, STATIONS, groupsFor, type Station } from "./data/stations";
-import type { Notice } from "./lib/sl";
+import type { Disruption } from "./lib/disruptions";
 import { distanceM, formatDistance, type Coords } from "./lib/geo";
 
-export function Notices({ notices }: { notices: Notice[] }) {
+export function Notices({ items }: { items: Disruption[] }) {
   const [open, setOpen] = useState(false);
-  if (notices.length === 0) return null;
+  if (items.length === 0) return null;
+  // Delays and cancellations are red; SL's own traffic messages amber
+  const severe = items.some((i) => i.kind !== "notice");
+  const tone = severe
+    ? { box: "border-[#FF5252]/30 bg-[#FF5252]/[0.08]", icon: "text-[#FF6B6B]", text: "text-red-50/90", sub: "text-red-100/70" }
+    : { box: "border-amber-400/20 bg-amber-400/[0.06]", icon: "text-amber-300", text: "text-amber-100/90", sub: "text-amber-50/80" };
   return (
-    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] overflow-hidden">
+    <div className={`rounded-2xl border overflow-hidden motion-safe:animate-fade-in ${tone.box}`} role="status">
       <button
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center gap-2.5 px-4 py-3 text-left"
         aria-expanded={open}
       >
-        <Info size={16} className="text-amber-300 shrink-0" />
-        <span className="flex-1 text-sm font-semibold text-amber-100/90 truncate">
-          {open ? `${notices.length} notice${notices.length > 1 ? "s" : ""}` : notices[0].message}
+        <AlertTriangle size={16} className={`shrink-0 ${tone.icon}`} />
+        <span className={`flex-1 text-sm font-semibold truncate ${tone.text}`}>
+          {open ? `Disruption${items.length > 1 ? `s (${items.length})` : ""}` : items[0].text}
         </span>
-        {notices.length > 1 && !open && (
-          <span className="text-xs font-bold text-amber-200/70 tabular-nums">+{notices.length - 1}</span>
+        {items.length > 1 && !open && (
+          <span className={`text-xs font-bold tabular-nums ${tone.sub}`}>+{items.length - 1}</span>
         )}
-        <ChevronDown
-          size={16}
-          className={`text-amber-200/70 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-        />
+        <ChevronDown size={16} className={`transition-transform duration-300 ${tone.sub} ${open ? "rotate-180" : ""}`} />
       </button>
       <div
         className="grid transition-[grid-template-rows] duration-300 ease-out"
         style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       >
         <ul className="overflow-hidden">
-          {notices.map((n) => (
-            <li key={n.id} className="px-4 pb-3 text-sm text-amber-50/80 leading-snug">
-              {n.message}
+          {items.map((n) => (
+            <li key={n.id} className={`px-4 pb-3 text-sm leading-snug ${tone.sub}`}>
+              {n.text}
             </li>
           ))}
         </ul>
